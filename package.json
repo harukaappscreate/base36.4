@@ -1,0 +1,11 @@
+{
+  "name": "base36.4",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pack a self-extracting JavaScript program into base64url text that QR codes can store in alphanumeric mode.",
+  "type": "module",
+  "license": "MIT",
+  "author": "haruka_apps",
+  "engines": { "node": ">=20" },
+  "dependencies": { "qrcode": "^1.5.4" }
+}
