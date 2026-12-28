@@ -55,9 +55,11 @@ $('try').onsubmit = (e) => { e.preventDefault(); const base = Math.round(+$('b')
   ask({ job: 'try', source: D.examples.racer, base }, (m) => { if (m.at !== undefined) { trying.reached = m.at; trying.N = m.N; return bars(); } trying = null; b.disabled = false; if (m.done) tries.unshift(m.done); if (tries.length > 7) tries.length = 7; bars(); }); };
 
 // ---------- pack your own
-const where = () => document.querySelector('[name=w]:checked').value, prefix = () => ({ p: D.prefix, r: RUN, o: $('pre').value.trim() })[where()], setWhere = (v) => { document.querySelector(`[name=w][value=${v}]`).checked = true; $('pre').hidden = v !== 'o'; };
+const where = () => document.querySelector('[name=w]:checked')?.value, prefix = () => ({ p: D.prefix, r: RUN, o: $('pre').value.trim() })[where()], setWhere = (v) => { document.querySelector(`[name=w][value=${v}]`).checked = true; $('pre').hidden = v !== 'o'; };
 for (const k of Object.keys(D.examples)) $('ex').append(new Option('', k)); $('pre').value = 'HTTPS://EXAMPLE.COM/#';
-const load = () => { $('src').value = D.examples[$('ex').value]; setWhere($('ex').value === 'plants' ? 'r' : 'p'); }; $('ex').onchange = load; document.querySelectorAll('[name=w]').forEach((r) => (r.onchange = () => setWhere(r.value)));
+const radio = (v) => document.querySelector(`[name=w][value=${v}]`), fits = () => { // a game for Playload needs Playload, and the drawing with plants needs an empty page
+  const s = $('src').value, game = /^\s*\/\/ *@title/.test(s), plants = s === D.examples.plants; radio('r').disabled = game; radio('p').disabled = plants; if (game && where() !== 'o') setWhere('p'); if (plants && where() !== 'o') setWhere('r'); $('fits').textContent = game ? L.needP : plants ? L.needR : ''; };
+const load = () => { $('src').value = D.examples[$('ex').value]; fits(); }; $('src').oninput = fits; $('ex').onchange = load; document.querySelectorAll('[name=w]').forEach((r) => (r.onchange = () => setWhere(r.value)));
 function result() { if (!made) return; const { usual: u, ours: o } = made, best = o.bits < u.bits ? o : u, q = code(best.url); $('out').hidden = false; $('oq').parentElement.hidden = !q; if (q) drawQR($('oq'), q, Math.min(430, innerWidth - 32)); $('oq').setAttribute('aria-label', L.oq); $('res').innerHTML = o.error ? L.fail : L.res(u.bits, o.bits, q?.version); $('ol').href = made.best = best.url; $('save').hidden = $('obig').hidden = !q; }
 $('f').onsubmit = (e) => { e.preventDefault(); const source = $('src').value.replace(/\r/g, '').trim(), S = $('state'); if (!source) { S.textContent = L.empty; return; } try { new Function(source); } catch (x) { S.textContent = L.bad + x.message; return; }
   $('go').disabled = true; S.textContent = L.first; $('out').hidden = true; ask({ job: 'pack', source, prefix: prefix() }, (m) => { if (m.at !== undefined) S.textContent = L.packing(Math.round((100 * m.at) / m.N)); if (m.error) { S.textContent = m.error; $('go').disabled = false; } if (m.done) { made = m.done; if (made.ours.error) made.ours.bits = Infinity; S.textContent = ''; $('go').disabled = false; result(); $('out').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); } }); };
@@ -70,7 +72,7 @@ function words() {
   [...$('ex').options].forEach((o) => (o.textContent = L.ex[o.value])); $('ll').innerHTML = L.ll.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join(''); $('foot').innerHTML = L.foot.map((x) => `<p>${x}</p>`).join('');
   const f = (b, x) => (Math.round(x * 10) / 10).toString(), row = (B, a, b) => `<tr><td>${a}, ${b}</td><td>${a} × ${B} + ${b}</td><td>= ${f(B, a * B + b)}</td></tr>`;
   $('t25').tBodies[0].innerHTML = [10, 9.7].map((B, i) => `<tr class="h"><td colspan="3"><span>${L.r25[i]}</span> <span>${i ? L.diff : L.same}</span></td></tr>${row(B, 2, 5)}${row(B, 1, 15)}`).join('');
-  const d = decoder({ ...DEFAULT, base: 36.4, x0: -2 }); $('dec').textContent = d + '`…`'; $('decc').textContent = L.dec(d.length); bars(); result(); state(0);
+  const d = decoder({ ...DEFAULT, base: 36.4, x0: -2 }); $('dec').textContent = d + '`…`'; $('decc').textContent = L.dec(d.length); bars(); result(); fits(); state(0);
 }
 $('abc').innerHTML = [...ALL].map((c) => `<span${dear(c) ? ' class="dear"' : ''}>${c}</span>`).join('');
 $('lang').onclick = () => { L = L === TEXT.en ? TEXT.ja : TEXT.en; words(); }; let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; state(0); result(); } if ($('dlg').open) drawQR($('dq'), code(shown), room()); });
