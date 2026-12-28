@@ -100,5 +100,6 @@ function words() {
 }
 $('abc').innerHTML = [...ALL].map((c) => `<span${dear(c) ? ' class="dear"' : ''}>${c}</span>`).join('');
 $('lang').onclick = () => { L = L === TEXT.en ? TEXT.ja : TEXT.en; words(); }; let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; state(0); result(); } if ($('dlg').open) drawQR($('dq'), code(shown), room()); });
-const jump = () => { if (location.hash === '#code') { mode('code'); $('pack').scrollIntoView(); } }; addEventListener('hashchange', jump);
+// #code opens the shorter code at once. The page grows while it is drawn, so go there again when everything is in place
+const jump = () => { const h = location.hash; if (h === '#code') mode('code'); if (h === '#code' || h === '#pack') $('code').scrollIntoView(); }; addEventListener('hashchange', jump); addEventListener('load', () => setTimeout(jump, 60)); $('tocode').onclick = () => { mode('code'); };
 ours = calm; load(); words(); jump(); Promise.all([document.fonts.load('600 12px Code'), document.fonts.load('600 12px Read')]).then(() => { state(0); jump(); if (!calm) setTimeout(() => { if (!touched) { ours = true; state(1); } }, 2200); });
