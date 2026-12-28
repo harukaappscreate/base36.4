@@ -18,7 +18,7 @@ export async function count(text) {
 // Playload looks for tick outside of the packed text. A program that sets a global tick needs no help, for all others one line does it
 export const setsTick = (source) => /(^|[;{}\n])\s*tick\s*=[^=]/.test(source) && !/\b(function|let|const|var|class)\s+tick\b|,\s*tick\s*=/.test(source);
 
-export async function shorten(source, { own = setsTick(source), model, progress = () => {} } = {}) {
+export async function shorten(source, { own = setsTick(source), model, thorough = false, progress = () => {} } = {}) {
   const title = /^\/\/[^\n]*\n/.exec(source)?.[0] || '';
   let body = source.slice(title.length).trimEnd().replace(/[^\x00-\x7f]/g, (c) => '\\u' + c.charCodeAt().toString(16).padStart(4, '0'));
   if (!own) body += '\nself.tick=tick';
@@ -29,7 +29,7 @@ export async function shorten(source, { own = setsTick(source), model, progress 
     model = DEFAULT; let now = size(model), k = 0; const tries = [more('cls', '/./'), more('cls', '/\\w*/'), more('raw', '/....../'), (m) => ({ ...m, a: '.003' }), (m) => ({ ...m, a: '.01' }), (m) => ({ ...m, w0: '.1' }), (m) => ({ ...m, div: 800 }), (m) => ({ ...m, w0: '.07', div: 900 }), (m) => ({ ...m, raw: m.raw.filter((c) => c !== '/...../') })];
     for (const t of tries) { const m = t(model), n = size(m); if (n < now) { now = n; model = m; } progress((++k / tries.length) * 0.6); }
   }
-  const plans = [[60, -1], [60, 0], [59.98, -1], [59.98, 0], [59.95, -1], [59.9, -1], [59.9, 0], [59.8, -1], [59.7, -1], [59.5, -1]]; let best = null, tried = 0;
+  const plans = [[60, -1], [60, 0], [59.98, -1], [59.98, 0], [59.95, -1], [59.9, -1], [59.9, 0], [59.8, -1], [59.8, 0], [59.7, -1], [59.6, -1], [59.5, -1]]; let best = null, tried = 0;
   for (const [base, x0] of plans) {
     const plain = decoder({ ...model, base, x0 }); let C; try { C = record(plain, bits); } catch { tried++; continue; } // a guess was so sure that the numbers run out
     const r = search({ C, base, x0, chars, codes, start: 0, cap: 16, free: Infinity, progress: (i, N) => progress(Math.min(1, 0.6 + (0.4 * (tried + i / N)) / 2)) }); tried++;
@@ -39,7 +39,7 @@ export async function shorten(source, { own = setsTick(source), model, progress 
       if (!got.endsWith(body) || !/^[\s;]*$/.test(got.slice(0, -body.length))) continue;
       const text = title + plain + '`' + data + '`', bytes = await count(text); if (!best || bytes < best.bytes) best = { text, bytes, own };
     }
-    if (best && tried > 1) break;
+    if (best && tried > 1 && !thorough) break; // thorough: all ways of ending the number, that wins another byte or two
   }
   if (!best) throw new Error('no way of writing found');
   return best;

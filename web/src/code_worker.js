@@ -41,4 +41,4 @@ function run({ source, seed, frames }) {
   } catch (x) { return { out, frames: f, error: String(x?.message ?? x).slice(0, 160) }; }
   return { out, frames: f };
 }
-onmessage = async ({ data: q }) => { if (q.job === 'hunt') return search(q); try { if (q.job === 'pack') { const p = await shorten(q.source), body = plain(q.source.replace(/^\/\/[^\n]*\n/, '')); return post({ done: { text: p.text, bytes: p.bytes, cost: heat(codes(body)) } }); } post({ done: q.job === 'run' ? run(q) : await make(q.source) }); } catch (x) { post({ error: String(x?.message ?? x).slice(0, 200) }); } };
+onmessage = async ({ data: q }) => { if (q.job === 'hunt') return search(q); try { if (q.job === 'pack') { const p = await shorten(q.source, { thorough: q.thorough }), body = plain(q.source.replace(/^\/\/[^\n]*\n/, '')); return post({ done: { text: p.text, bytes: p.bytes, cost: heat(codes(body)) } }); } post({ done: q.job === 'run' ? run(q) : await make(q.source) }); } catch (x) { post({ error: String(x?.message ?? x).slice(0, 200) }); } };
