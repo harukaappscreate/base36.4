@@ -113,6 +113,10 @@ These programs had been shortened before, so this is the gain from packing alone
 
 There is no QR code here, so the letters are free: 60 visible ones, from the space to `[`, and the base is simply 60. The codes made for QR codes above do not help in the editor, they are longer.
 
+**Even smaller, while you watch.** Variables may have any names, and some names are easier to guess. The page tries thousands of them, shows the number of bytes going down, and colours your code letter by letter: the darker, the more it costs. In one test REVERSI went from 2,694 to 2,674 bytes in 90 seconds. It wins less and less with time.
+
+![The number of bytes goes down while the names of the variables change](images/search.gif)
+
 - Keep your own code. Nobody can read or change the packed one.
 - Small games get larger, and so do many games with a lot of emoji. The page then says that your code is already the smallest.
 - Unpacking calculates with fractions. All browsers tried so far agreed, but no standard promises the last digit of `Math.log`.
