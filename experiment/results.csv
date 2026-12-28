@@ -1,4 +1,4 @@
-作品,底,桁数,増え方÷底,最後まで届いた回数（5 回中）,印の位置ごとの届いた桁
+program,base,digits,growth / base,reached the end (of 5),digits reached for each place of the backtick
 SHOGI 9x9,36.4,3456,1.0025,3,3456 1429 3456 3456 429
 SHOGI 9x9,36.2,3461,1.008,5,3461 3461 3461 3461 3461
 SHOGI 9x9,36.1,3464,1.0105,5,3464 3464 3464 3464 3464

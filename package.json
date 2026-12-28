@@ -1,6 +1,6 @@
 {
   "name": "base36.4",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Pack a self-extracting JavaScript program into base64url text that QR codes can store in alphanumeric mode.",
   "type": "module",

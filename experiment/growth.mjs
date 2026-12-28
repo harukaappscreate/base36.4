@@ -1,13 +1,13 @@
-// 1 桁ふえるごとに、「37 字だけで書ける書き方」が平均で何倍になるかを計算する（base364.mjs の GROWTH の表の作り方）。
-// これが底より大きければ、道は平均として増えていく。底より小さければ、いつか行きどまりになる。
-//   node experiment/growth.mjs            表を全部計算して、base364.mjs の表と比べる
+// By how much do the ways of writing with only 37 letters multiply with each digit? This makes the table GROWTH in base364.mjs.
+// Larger than the base: the paths multiply, on average. Smaller: a dead end sooner or later.
+//   node experiment/growth.mjs            calculates the whole table and compares it with the one in base364.mjs
 import { charset, growth, step } from '../base364.mjs';
 
 export function calc(start, k) {
   const codes = [...charset(k), 96].sort((a, b) => a - b).map((c, i) => [c, i]).filter(([c]) => c !== 96).map(([, i]) => i);
   const memo = new Map();
   const next = (q) => { let a = memo.get(q); if (!a) { a = []; for (const c of codes) { const r = step(q, c, false); if (r >= 0) a.push(r); } memo.set(q, a); } return a; };
-  // 状態ごとの「書き方の数」を 1 桁ずつ進める。4 桁（24 ビット）で同じ位置に戻るので、4 桁ごとの増え方の 4 乗根を見る
+  // moves the number of ways for each state on, digit by digit. After 4 digits (24 bits) the place is the same again, so this takes the 4th root of the growth over 4 digits
   let v = new Map([[(start % 24) * 16777216, 1]]), last = 0, g = 0;
   for (let round = 0; round < 40; round++) {
     let log = 0;
@@ -26,6 +26,6 @@ let max = 0, diff = 0;
 for (let start = 0; start < 6; start++) {
   const row = [];
   for (let k = 31; k < 63; k++) { const g = calc(start, k); row.push(g.toFixed(3)); max = Math.max(max, g); diff = Math.max(diff, Math.abs(g - growth(start, k))); }
-  console.log(`位置 ${start}: ${row.join(' ')}`);
+  console.log(`start ${start}: ${row.join(' ')}`);
 }
-console.log(`いちばん大きい増え方 ${max.toFixed(3)}   base364.mjs の表との差の最大 ${diff.toFixed(4)}`);
+console.log(`largest growth ${max.toFixed(3)}   largest difference to the table in base364.mjs ${diff.toFixed(4)}`);

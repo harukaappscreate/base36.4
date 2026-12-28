@@ -1,121 +1,156 @@
 # Base36.4
 
-JavaScript のプログラムを、QR コードの**英数字モード**で書ける文字を中心にした URL に変える、符号化の方法と道具です。
+[日本語](README.ja.md) | **[See it in the browser and pack your own program](https://harukaappscreate.github.io/base36.4/)**
 
-URL を「base64url → DEFLATE → JavaScript として実行」の順に開くサイトなら、**開く側を変えずに**使えます。
+**The text gets longer. The QR code gets smaller.**
 
-*Base36.4 packs a JavaScript program into a base64url / raw-DEFLATE payload whose data part uses only `A-Z`, `0-9` and `-`, so a QR code can store it in alphanumeric mode (5.5 bits per character instead of 8). The number system has redundant digits and a non-integer base (about 36.4), and the encoder searches for a representation that meets the character constraint. No changes are needed on the reading side.*
+Base36.4 packs a JavaScript program into a link that is written almost only with letters a QR code can store cheaply: `A-Z`, `0-9` and `-`. So a whole game fits into one QR code.
 
-![前は QR 2 個、後は 1 個](images/before_after.png)
+A site that opens links in the order base64url, DEFLATE, run as JavaScript can open these links **without any change**.
 
-## 結果
+![The same game as a link, packed in the usual way and with Base36.4. The expensive letters are marked. Then the QR code appears.](images/before_after.gif)
 
-ゲームエンジン [Playload](https://kitao.dev/playload/) の作品 6 本が、QR コード 1 個（Version 40、誤り訂正 L、上限 23,648 ビット）に入りました。
+## Results
 
-| 作品 | データ（前） | データ（後） | QR（前） | QR（後） |
+Six games for the game engine [Playload](https://kitao.dev/playload/) now fit into one QR code each (version 40, error correction L, 23,648 bits at most).
+
+| Game | Data before | Data after | QR code before | QR code after |
 |---|---|---|---|---|
-| SHOGI 9x9 | 2,768 B | 2,958 B | 29,796 ビット | 23,194 ビット |
-| REVERSI | 2,777 B | 2,865 B | 29,892 | 22,512 |
-| Pseudo 3D Racer | 2,787 B | 2,960 B | 29,996 | 23,180 |
-| Cube Maze 3D | 2,811 B | 2,950 B | 30,252 | 23,099 |
-| PL-8 CPU | 2,717 B | 2,999 B | 29,252 | 23,459 |
-| reveal. | 2,732 B | 2,998 B | 29,412 | 23,443 |
+| [SHOGI 9x9](results/shogi.png) | 2,768 bytes | 2,958 bytes | 29,796 bits | 23,194 bits |
+| [REVERSI](results/reversi.png) | 2,777 | 2,865 | 29,892 | 22,512 |
+| [Pseudo 3D Racer](results/racer.png) | 2,787 | 2,960 | 29,996 | 23,180 |
+| [Cube Maze 3D](results/cube.png) | 2,811 | 2,950 | 30,252 | 23,099 |
+| [PL-8 CPU](results/pl8.png) | 2,717 | 2,999 | 29,252 | 23,459 |
+| [reveal.](results/reveal.png) | 2,732 | 2,998 | 29,412 | 23,443 |
 
-データのバイト数は増えています。減ったのは、QR に書くためのビット数です。
+The data did not get smaller. It got larger. What shrank is the number of bits it takes in the QR code.
 
-「後」の URL と QR の画像は [`results/`](results/) にあります。これは、作品ごとに細かく調整した版です（底は、5 本が 36.4、SHOGI が 36.1）。下の道具だけで作ると、少し大きくなります（「道具だけの結果」を見てください）。
+"Before" is the original version of each game. The page shows slightly different numbers for "the usual way", because there the very same shortened program is packed in both ways.
 
-## しくみ
+The links and QR codes "after" are in [`results/`](results/). Each of them was tuned for a long time (the base is 36.4 in five of them and 36.1 in SHOGI). The tool below alone gives slightly larger results, see "The tool alone".
 
-1. データを「小さな復号プログラム」と「ゲーム本体」に分けます。
-2. ゲーム本体を、次の文字の予想と算術符号で、1 つの大きな数にします。
-3. その数を、**1 桁に 62 種類の数字を使える、底が約 36.4 の数**として書きます。数字の種類が底より多いので、同じ数の書き方がたくさんできます。
-4. その中から、base64url にしたときに `A-Z 0-9 -` の 37 種類だけになる書き方を探します。
+## How it works
 
-底を整数にすると、書き方どうしが同じ値に合流して、選べる道が増えません。整数でない底なら、値が少しずれるので、道が残ります。読む側は `x = x * 36.4 + 次の数字` を計算するだけです。
+1. The data has two parts: a small unpacker, and the game.
+2. The game is turned into one very long number, with a model that guesses the next letter and arithmetic coding.
+3. That number is written **with 62 kinds of digits, in a base of about 36.4**. There are more kinds of digits than the base needs, so the same number can be written in very many ways.
+4. A search picks a way in which the finished base64url text uses only the 37 letters `A-Z 0-9 -`.
 
-![底ごとの、最後まで届いた回数](images/bases.png)
+A QR code stores those 37 letters in its alphanumeric mode, 5.5 bits each. All other letters of base64url cost 8 bits.
 
-## 使い方
+**Why is the base not a whole number?** With digits up to 15 there are two ways to write 25 in base 10: "2, 5" and "1, 15". Both give the same value, so from there on they are one and the same way. In base 9.7 the first gives 24.4 and the second 24.7. They stay apart, and the next digits can make up for the difference. In the same way the ways of writing melt together in base 36 and stay many in base 36.4. To read the number, all it takes is `x = x * 36.4 + digit`.
 
-Node.js 20 以降で使います（22 で動作を確かめました）。
+![How often the search reached the end, for 19 bases](images/bases_en.png)
+
+A letter from an alphabet of 37 can carry 5.21 bits. In base 36.4 each one carries 5.19 bits, or 99.6 percent of that.
+
+## Use it
+
+In the browser: [the page](https://harukaappscreate.github.io/base36.4/#pack). Nothing is sent anywhere.
+
+On the command line, with Node.js 20 or later (tried with 22):
 
 ```sh
-# 1. URL を作る
+# 1. make the link
 node base364.mjs examples/racer.js --prefix "HTTPS://KITAO.DEV/playload/#1." --out racer
 
-# 2. QR コードの画像を作る（最初に 1 回だけ npm install）
+# 2. draw the QR code (npm install only once)
 npm install
 node make_qr.mjs racer.segments.json racer.png
 ```
 
-`base364.mjs` は、ほかの部品を使いません。`make_qr.mjs` だけが、QR の絵を描くために [qrcode](https://www.npmjs.com/package/qrcode)（MIT）を使います。
+`base364.mjs` needs nothing else. Only `make_qr.mjs` uses [qrcode](https://www.npmjs.com/package/qrcode) (MIT) to draw.
 
-URL だけをふつうの QR 作成サイトに入れると、全部がバイトモードになって入らないことがあります。`racer.segments.json` に、どこをどのモードで書くかが入っています。
+Do not paste the link into an ordinary QR code generator. Many of them store everything in byte mode, and then it does not fit. `racer.segments.json` says which part goes into which mode.
 
-| 指定 | 意味 |
+| Option | Meaning |
 |---|---|
-| `--prefix` | URL の、データより前の部分。大文字で書いても開ける所は、大文字にすると小さくなります |
-| `--base` | 底を決める（省くと、大きい方から順に試します） |
-| `--model` | 予想の設定（JSON）。`base364.mjs` の `DEFAULT` と同じ形です |
-| `--out` | 出力の名前 |
+| `--prefix` | the link up to the data. Use capital letters wherever the site accepts them, they are cheaper |
+| `--base` | sets the base. Without it the tool tries several, the largest first |
+| `--model` | settings of the guessing, as JSON, in the form of `DEFAULT` in `base364.mjs` |
+| `--out` | name of the output |
 
-### 入力の約束
+### What the program has to look like
 
-- 1 行目が `//` のコメントなら、そのまま先頭に残します（Playload の `// @title …` のため）。
-- 本体は `eval` で実行します。外から見えてほしいものは、宣言を付けずに書きます。Playload の場合は、`function tick(){…}` を `tick=()=>{…};` にします。
-- 先に terser などで短くしておいてください。この道具は、変数の名前の付けかえや、式の書きかえをしません。
-- ASCII 以外の文字（日本語など）は `\uXXXX` に直します。文字列の中だけで使ってください。
+- If the first line is a `//` comment it stays at the very beginning. (For Playload, which looks for `// @title ...` there.)
+- The program is run with `eval`. Names that must be visible outside are written without a declaration. For Playload, `function tick(){...}` becomes `tick=()=>{...};`.
+- Shorten it first, with terser for example. This tool does not rename variables or rewrite code.
+- Letters outside ASCII become `\uXXXX`. Use them only inside strings.
 
-### 道具だけの結果
+### The tool alone
 
-`examples/` の入力を、設定を変えずにこの道具だけで変えた結果です。入力は、作品ごとに短く書きかえた後のものです。
+The programs in `examples/`, packed with this tool and no special settings. They had already been rewritten to be shorter.
 
-| 入力 | QR のビット数 | 1 個に入るか |
+| Program | Bits in the QR code | Fits into one? |
 |---|---|---|
-| `minesweeper.js` | 17,090 | 入る（Version 34） |
-| `reversi.js` | 23,318 | 入る |
-| `racer.js` | 23,377 | 入る |
-| `cube.js` | 23,556 | 入る |
-| `shogi.js` | 23,674 | **入らない**（26 ビット多い） |
-| `pl8.js` | 23,871 | **入らない** |
-| `reveal.js` | 23,920 | **入らない** |
+| `minesweeper.js` | 17,090 | yes (version 34) |
+| `reversi.js` | 23,318 | yes |
+| `racer.js` | 23,377 | yes |
+| `cube.js` | 23,556 | yes |
+| `shogi.js` | 23,674 | **no** (26 bits too many) |
+| `pl8.js` | 23,871 | **no** |
+| `reveal.js` | 23,920 | **no** |
 
-`results/` の版は、復号プログラムの変数の名前、予想の設定、ゲーム本体の名前を、1 本ずつ長く探して選んでいます。その探すプログラムは、このリポジトリに入れていません。
+For the versions in `results/` the names in the unpacker, the settings of the guessing and the names in each game were searched for a long time. That search is not in this repository. The page in the browser uses another DEFLATE library, so its numbers differ by a few bits.
 
-## 実験
+## Experiments
 
-- [`experiment/results.csv`](experiment/results.csv)：6 本 × 底 19 種類 × 印の位置 5 通りの結果です。整数でない底 35.9、35.5、34.5 は 90 回中 90 回、36〜20 から選んだ 11 種類の整数の底は 330 回中 0 回、最後まで届きました。整数の 18 は 30 回中 6 回、16 は 5 回届きました。
-- `experiment/compare_bases.mjs`：同じことを簡単な条件で試すプログラムです。上の表とは条件が違うので、数は同じになりません。`racer.js` では、整数でない底は 24 回中 23 回、整数の底は 48 回中 1 回（底 20）届きました。**整数の底では絶対にできない、という意味ではありません。**
-- `experiment/growth.mjs`：37 種類だけで書ける書き方が、1 桁ごとに平均で何倍になるかを計算します。最大は約 36.5 倍です。底がこれより小さければ、道は平均として増えていきます。
+- [`experiment/results.csv`](experiment/results.csv): 6 games, 19 bases, 5 places of the end mark. The bases 35.9, 35.5 and 34.5 reached the end in 90 of 90 tries. Eleven whole numbers from 36 to 20 reached it in 0 of 330. The whole numbers 18 and 16 reached it 6 and 5 times out of 30.
+- `experiment/compare_bases.mjs` is a simpler version to try yourself. Its conditions differ from the table, so do its counts. With `racer.js`, bases that are not whole reached the end in 23 of 24 tries, whole ones in 1 of 48 (base 20). **So it is not true that a whole number can never work.**
+- `experiment/growth.mjs` calculates by how much the ways of writing with 37 letters multiply with each digit. The most is about 36.5. With a base below that, the ways multiply on average.
 
 ```sh
 node experiment/compare_bases.mjs examples/racer.js 36.2,35.5,36,35,32,28
 node experiment/growth.mjs
 ```
 
-## 確かめたこと
+## What was checked
 
-- `results/` の 6 本は、4 種類の読み取りプログラム（zbar、OpenCV、jsQR、ZXing）で、URL が全文字一致しました。
-- `results/` の 6 本を、元の版と同じ操作で 3,600 コマずつ、3 通り以上、Playload v0.9.7 のエンジンで動かしました。画面と音の命令が全部一致しました。
-- 上の表の 6 本（道具だけの版）も、1,200 コマずつ 2 通りで、同じように一致しました。
-- 手元の iPhone 1 台と Android 2 台で、QR を読んで遊べることを確かめました（全部の作品を、全部の端末で試したわけではありません）。
+- Four programs for reading QR codes (zbar, OpenCV, jsQR, ZXing) read all six codes in `results/`, letter for letter.
+- All six games in `results/` were run in the engine of Playload v0.9.7 next to their originals, 3,600 frames each, with the same input, in three or more ways. Every command for picture and sound was the same.
+- The versions made by the tool alone (all in the table above but `minesweeper.js`) were compared in the same way, 1,200 frames, two ways.
+- One iPhone and two Android phones read the codes and played. Not every game was tried on every phone.
 
-## 知っておいてほしいこと
+## Good to know
 
-- **始まるまでに、復号の時間がかかります。** JavaScript の最適化を使わない設定のブラウザでは、とくに遅くなります。
-- その設定の Android の Chrome では、6 本のうち 4 本が動きました。Cube Maze 3D は途中で止まり、SHOGI は最初から動きませんでした。同じ端末では、元の版も 2 本とも途中で止まりました。原因は分かっていません。
-- **Version 40 の QR は、とても細かいです。** 画面に大きく表示して読んでください。小さいと、標準のカメラでは読めないことがあります。
-- 読む側も自分で作れるなら、[Base45](https://www.rfc-editor.org/rfc/rfc9285) などの簡単な方法で、同じくらい入ります。
-- 復号には `eval` を使います。`eval` を禁止しているサイトでは動きません。
+- **Unpacking takes a moment before the game starts.** It is slowest in browsers that are set to run JavaScript without optimization.
+- In Chrome on Android with that setting, four of the six games ran. Cube Maze 3D stopped on the way, and SHOGI did not start. On the same phone the original versions of these two stopped as well. The cause is not known.
+- **QR codes of version 40 are very fine.** Show them large on a screen. When they are small, the camera app may not read them.
+- **If you can change the page that opens the link, you do not need this.** [Base45](https://www.rfc-editor.org/rfc/rfc9285) is simpler and a little denser: about 97 percent of the room in alphanumeric mode instead of about 94.
+- Short programs gain nothing, because the unpacker has to fit in too. In one test the gain began at about 2,000 letters of minified code.
+- Unpacking uses `eval`. It does not run on sites that forbid it.
 
-## 先行例と詳しい説明
+## Earlier work
 
-部品になる考えには、先行例があります。2026 年 12 月 27 日に調べた範囲では、同じ方式は見つかりませんでした。先行例の一覧と、書く手順の詳しい説明は、Qiita の記事にあります：[Playload研究ノート #7 大きめのゲームを QR コード 1 個に入れる ― 底が 36.4 の「Base36.4」](https://qiita.com/haruka_apps/items/20069f6474ddaad66e04)
+The parts of this method are not new. A search on 27 December 2026 (web, Google Scholar, Google Patents, J-PlatPat) did not turn up the same combination. Stack Exchange and the full text of some papers could not be checked. If you know of one, please open an issue.
 
-## ライセンスと注意
+| Idea | Earlier work | Difference |
+|---|---|---|
+| compressed data that uses only chosen letters | [ascii-zip](https://github.com/molnarg/ascii-zip) (2014), [Rosetta Flash](https://blog.miki.it/posts/abusing-jsonp-with-rosetta-flash/) (2014) | they arrange the bytes before base64 |
+| leaning towards alphanumeric mode without changing the reader | [Yuan and Xu](https://files.sciengine.com/pdfs/1006-8961/C53BAE63162F4990B0EAE54370CC5405.pdf) (2022) | chooses how the URL is written, not the letters of compressed data |
+| choosing one of many candidates that meets a constraint | guided scrambling (1991), [correction trees](https://arxiv.org/pdf/1211.1572) (Duda, 2012) | candidates do not come from a number system with extra digits |
+| arithmetic coding that respects forbidden sequences | [Martin, Langdon, Todd](https://doi.org/10.1147/rd.272.0094) (1983) | the reader has to know the rules too. Here it does not |
+| range coding in a base as large as the alphabet | [patent application US20110128169A1](https://patents.google.com/patent/US20110128169A1/en) (filed 2009) | only one way of writing, no search |
+| bases that are not whole numbers have many ways of writing | [beta expansions](https://arxiv.org/pdf/math/0203024v1) | mathematics, not used for compression or constraints |
+| an unpacker together with data in 6-bit letters | [Roadroller](https://github.com/lifthrasiir/roadroller) (2021) | does not aim at the alphanumeric mode of QR codes |
+| a whole game in one QR code in alphanumeric mode | [qr-tower-defense](https://github.com/siddhantdubey/qr-tower-defense), [Pocket Island Flyover](https://cgrassdev.itch.io/pocket-island-flyover) (both December 2026) | use a reading page of their own |
 
-- MIT License（[LICENSE](LICENSE)）。`examples/` と `results/` の作品も、haruka_apps の作品です。
-- これは個人の研究です。Playload の公式のものではありません。
-- 動作は保証しません。使うときは、自分の環境で確かめてください。
-- この研究と測定は、AI（Claude）と一緒に行いました。
+The long explanation is an article in Japanese on Qiita: [Playload research note #7](https://qiita.com/haruka_apps/items/20069f6474ddaad66e04).
+
+## Files
+
+| | |
+|---|---|
+| `base364.mjs`, `make_qr.mjs` | the tool |
+| `examples/`, `results/` | programs to pack, and the six finished links and QR codes |
+| `experiment/` | the experiments with bases |
+| `docs/` | the page: `index.html`, and `run.html`, a simple page that opens such links in a closed box |
+| `web/` | what `docs/` is made from |
+
+## License and notes
+
+- MIT License ([LICENSE](LICENSE)). The programs in `examples/` and `results/` are by haruka_apps too. For the parts by others see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- This is research by one person. It is not an official part of Playload.
+- No warranty. Please check it in your own surroundings before you use it.
+- The research, the measurements and the page were made together with an AI (Claude).
+- QR Code is a registered trademark of DENSO WAVE INCORPORATED.
