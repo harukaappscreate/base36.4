@@ -93,6 +93,30 @@ The programs in `examples/`, packed with this tool and no special settings. They
 
 For the versions in `results/` the names in the unpacker, the settings of the guessing and the names in each game were searched for a long time. That search is not in this repository. The page in the browser uses another DEFLATE library, so its numbers differ by a few bits.
 
+## Shorter code for the editor of Playload
+
+The QR codes are not the only use of this. The editor of Playload accepts up to 3,000 bytes after its own compression, and many games end up just below that line: 41 of the 63 games in Playload's Arcade list of 19 December 2026 use 2,900 bytes or more. The same guessing makes room there. The result is ordinary code of visible letters: copy it, paste it into the editor, press Run.
+
+In the browser: **[make your code shorter](https://harukaappscreate.github.io/base36.4/#code)**. Paste the code as it is. The page tries two things, shortening with [terser](https://terser.org/) and packing, and shows what is smaller. Then it runs your code and the result next to each other, 600 frames with random buttons, twice, and compares every picture and every sound.
+
+| Game | In the editor before | after | |
+|---|---|---|---|
+| reveal. | 2,996 bytes | 2,774 bytes | -222 |
+| PL-8 CPU | 2,969 | 2,761 | -208 |
+| Cube Maze 3D | 2,914 | 2,723 | -191 |
+| REVERSI | 2,866 | 2,694 | -172 |
+| SHOGI 9x9 | 2,898 | 2,740 | -158 |
+| Pseudo 3D Racer | 2,823 | 2,708 | -115 |
+| minesweeper ai. | 1,834 | 1,964 | +130, better left alone |
+
+These programs had been shortened before, so this is the gain from packing alone. On the command line: `node playload_code.mjs examples/reveal.js --out short.js` (without terser and without the comparison).
+
+There is no QR code here, so the letters are free: 60 visible ones, from the space to `[`, and the base is simply 60. The codes made for QR codes above do not help in the editor, they are longer.
+
+- Keep your own code. Nobody can read or change the packed one.
+- Small games get larger, and so do many games with a lot of emoji. The page then says that your code is already the smallest.
+- Unpacking calculates with fractions. All browsers tried so far agreed, but no standard promises the last digit of `Math.log`.
+
 ## Experiments
 
 - [`experiment/results.csv`](experiment/results.csv): 6 games, 19 bases, 5 places of the end mark. The bases 35.9, 35.5 and 34.5 reached the end in 90 of 90 tries. Eleven whole numbers from 36 to 20 reached it in 0 of 330. The whole numbers 18 and 16 reached it 6 and 5 times out of 30.
@@ -141,10 +165,11 @@ The long explanation is an article in Japanese on Qiita: [Playload research note
 
 | | |
 |---|---|
-| `base364.mjs`, `make_qr.mjs` | the tool |
+| `base364.mjs`, `make_qr.mjs` | the tool for QR codes |
+| `playload_code.mjs` | the tool for shorter code |
 | `examples/`, `results/` | programs to pack, and the six finished links and QR codes |
 | `experiment/` | the experiments with bases |
-| `docs/` | the page: `index.html`, and `run.html`, a simple page that opens such links in a closed box |
+| `docs/` | the page: `index.html`, `code_tools.js` (loaded only for the shorter code), and `run.html`, a simple page that opens such links in a closed box |
 | `web/` | what `docs/` is made from |
 
 ## License and notes

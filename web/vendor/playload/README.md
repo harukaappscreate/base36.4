@@ -1,0 +1,2 @@
+`engine.js` and `sound.js` are unchanged files of [Playload](https://github.com/kitao/playload) (commit a4a87c4, `src/engine/`), MIT License, (c) 2026 Takashi Kitao, see `LICENSE`.
+The page uses them for one thing: to run a program before and after packing and to compare pictures and sound. `chars.js` lists the characters that Playload can draw. Its artwork is not included, so the comparison uses simple patterns instead.
