@@ -4,7 +4,7 @@ import { TEXT } from './text.js';
 import { decoder, segments, DEFAULT } from '../../base364.mjs';
 const $ = (i) => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, ALL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', dear = (c) => !/[A-Z0-9-]/.test(c);
 const RUN = 'HTTPS://HARUKAAPPSCREATE.GITHUB.IO/base36.4/run.html#';
-let L = TEXT.en, game = D.games[0], ours = false, made = null;
+let want = 'qr', L = TEXT.en, game = D.games[0], ours = false, made = null;
 for (const g of D.games) { g.oursDear = [...g.ours].filter(dear).length; g.plainDear = [...g.plain].filter(dear).length; }
 
 // ---------- QR codes. Every module is a whole number of pixels
@@ -56,7 +56,9 @@ $('try').onsubmit = (e) => { e.preventDefault(); const base = Math.round(+$('b')
 
 // ---------- pack your own
 const where = () => document.querySelector('[name=w]:checked')?.value, prefix = () => ({ p: D.prefix, r: RUN, o: $('pre').value.trim() })[where()], setWhere = (v) => { document.querySelector(`[name=w][value=${v}]`).checked = true; $('pre').hidden = v !== 'o'; };
-for (const k of Object.keys(D.examples)) $('ex').append(new Option('', k)); $('pre').value = 'HTTPS://EXAMPLE.COM/#';
+// Only what can be used: the drawing with plants is no game for Playload, so it is not offered for the shorter code
+const samples = () => { const was = $('ex').value || 'racer', code = want === 'code', list = Object.keys(D.examples).filter((k) => !code || k !== 'plants'), now = list.includes(was) ? was : 'racer'; $('ex').replaceChildren(...list.map((k) => new Option(code ? L.ex[k].replace(/ ?[(（].*/, '') : L.ex[k], k))); $('ex').value = now; if (code && $('src').value === D.examples.plants) load(); };
+$('pre').value = 'HTTPS://EXAMPLE.COM/#';
 const radio = (v) => document.querySelector(`[name=w][value=${v}]`), fits = () => { // a game for Playload needs Playload, and the drawing with plants needs an empty page
   const s = $('src').value, game = /^\s*\/\/ *@title/.test(s), plants = s === D.examples.plants; radio('r').disabled = game; radio('p').disabled = plants; if (game && where() !== 'o') setWhere('p'); if (plants && where() !== 'o') setWhere('r'); $('nr').textContent = game ? L.needP : ''; $('np').textContent = plants ? L.needR : ''; };
 const load = () => { $('src').value = D.examples[$('ex').value]; fits(); }; $('src').oninput = fits; $('ex').onchange = load; document.querySelectorAll('[name=w]').forEach((r) => (r.onchange = () => setWhere(r.value)));
@@ -69,8 +71,8 @@ $('copy').onclick = async () => { await copy(made.best); $('copy').textContent =
 $('save').onclick = () => { const c = drawQR(document.createElement('canvas'), code(made.best), 0, 7), a = document.createElement('a'); a.download = 'qr.png'; a.href = c.toDataURL('image/png'); a.click(); };
 
 // ---------- shorter code for the editor of Playload
-let want = 'qr', codes = null, checked = null, tools = null; const LIMIT = 3000;
-const mode = (m) => { want = m; $('mq').setAttribute('aria-pressed', m === 'qr'); $('mc').setAttribute('aria-pressed', m === 'code'); $('wh').hidden = m !== 'qr'; $('go').textContent = m === 'qr' ? L.go : L.goc; $('rules').textContent = m === 'qr' ? L.rules : L.rulesc; $('wanth').textContent = m === 'qr' ? L.mqh : L.mch; $('out').hidden = m !== 'qr' || !made; $('cout').hidden = m !== 'code' || !codes; $('state').textContent = ''; };
+let codes = null, checked = null, tools = null; const LIMIT = 3000;
+const mode = (m) => { want = m; samples(); $('mq').setAttribute('aria-pressed', m === 'qr'); $('mc').setAttribute('aria-pressed', m === 'code'); $('wh').hidden = m !== 'qr'; $('go').textContent = m === 'qr' ? L.go : L.goc; $('rules').textContent = m === 'qr' ? L.rules : L.rulesc; $('wanth').textContent = m === 'qr' ? L.mqh : L.mch; $('out').hidden = m !== 'qr' || !made; $('cout').hidden = m !== 'code' || !codes; $('state').textContent = ''; };
 $('mq').onclick = () => mode('qr'); $('mc').onclick = () => mode('code');
 const load2 = () => (tools ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'code_tools.js'; s.onload = () => ok(URL.createObjectURL(new Blob([self.CODE_WORKER], { type: 'text/javascript' }))); s.onerror = () => { tools = null; no(new Error(L.noload)); }; document.head.append(s); }));
 const once = (url, q, on, limit) => new Promise((ok, no) => { const w = new Worker(url), t = setTimeout(() => { w.terminate(); no(new Error(L.slow)); }, limit); w.onmessage = ({ data: m }) => { if (m.at !== undefined) return on(m.at); clearTimeout(t); w.terminate(); m.done ? ok(m.done) : no(new Error(m.error)); }; w.onerror = (e) => { clearTimeout(t); w.terminate(); no(new Error(e.message)); }; w.postMessage(q); });
@@ -93,7 +95,7 @@ async function copy(text) { try { await navigator.clipboard.writeText(text); } c
 // ---------- words
 function words() {
   document.documentElement.lang = L.lang; $('lang').textContent = L.other; document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = L[e.dataset.t])); document.querySelectorAll('[data-l]').forEach((e) => e.setAttribute('aria-label', L[e.dataset.l]));
-  [...$('ex').options].forEach((o) => (o.textContent = L.ex[o.value])); $('ll').innerHTML = L.ll.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join(''); $('foot').innerHTML = L.foot.map((x) => `<p>${x}</p>`).join('');
+  $('ll').innerHTML = L.ll.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join(''); $('foot').innerHTML = L.foot.map((x) => `<p>${x}</p>`).join('');
   const f = (b, x) => (Math.round(x * 10) / 10).toString(), row = (B, a, b) => `<tr><td>${a}, ${b}</td><td>${a} × ${B} + ${b}</td><td>= ${f(B, a * B + b)}</td></tr>`;
   $('t25').tBodies[0].innerHTML = [10, 9.7].map((B, i) => `<tr class="h"><td colspan="3"><span>${L.r25[i]}</span> <span>${i ? L.diff : L.same}</span></td></tr>${row(B, 2, 5)}${row(B, 1, 15)}`).join('');
   const d = decoder({ ...DEFAULT, base: 36.4, x0: -2 }); $('dec').textContent = d + '`…`'; $('decc').textContent = L.dec(d.length); bars(); result(); fits(); mode(want); listCodes(); state(0);
@@ -102,4 +104,4 @@ $('abc').innerHTML = [...ALL].map((c) => `<span${dear(c) ? ' class="dear"' : ''}
 $('lang').onclick = () => { L = L === TEXT.en ? TEXT.ja : TEXT.en; words(); }; let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; state(0); result(); } if ($('dlg').open) drawQR($('dq'), code(shown), room()); });
 // #code opens the shorter code at once. The page grows while it is drawn, so go there again when everything is in place
 const jump = () => { const h = location.hash; if (h === '#code') mode('code'); if (h === '#code' || h === '#pack') $('code').scrollIntoView(); }; addEventListener('hashchange', jump); addEventListener('load', () => setTimeout(jump, 60)); $('tocode').onclick = () => { mode('code'); };
-ours = calm; load(); words(); jump(); Promise.all([document.fonts.load('600 12px Code'), document.fonts.load('600 12px Read')]).then(() => { state(0); jump(); if (!calm) setTimeout(() => { if (!touched) { ours = true; state(1); } }, 2200); });
+ours = calm; samples(); load(); words(); jump(); Promise.all([document.fonts.load('600 12px Code'), document.fonts.load('600 12px Read')]).then(() => { state(0); jump(); if (!calm) setTimeout(() => { if (!touched) { ours = true; state(1); } }, 2200); });
